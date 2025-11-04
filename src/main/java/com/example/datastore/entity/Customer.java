@@ -8,8 +8,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.Map;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
+import io.hypersistence.utils.hibernate.type.json.JsonType;
+import org.hibernate.annotations.Type;
 
 @Entity
 @Table(name = "customers")
@@ -32,7 +32,7 @@ public class Customer {
     private Instant createdAt = Instant.now();
 
     @Column(columnDefinition = "jsonb")
-    @JdbcTypeCode(SqlTypes.JSON)
+    @Type(JsonType.class)
     private Map<String, Object> address;
 
     protected Customer() {
