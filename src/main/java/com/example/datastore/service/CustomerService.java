@@ -2,6 +2,7 @@ package com.example.datastore.service;
 
 import com.example.datastore.entity.Customer;
 import com.example.datastore.repository.CustomerRepository;
+import java.util.Map;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,8 +17,15 @@ public class CustomerService {
     }
 
     @Transactional
-    public Customer createCustomer(String firstName, String lastName, String email) {
-        return customerRepository.save(new Customer(firstName, lastName, email));
+    public Customer createCustomer(String firstName, String lastName, String email, Map<String, Object> address) {
+        return customerRepository
+            .findByEmail(email)
+            .orElseGet(() -> customerRepository.save(new Customer(firstName, lastName, email, address)));
+    }
+
+    @Transactional
+    public void deleteAllCustomers() {
+        customerRepository.deleteAll();
     }
 
     @Transactional(readOnly = true)
