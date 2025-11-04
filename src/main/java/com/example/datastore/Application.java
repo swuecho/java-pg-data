@@ -8,30 +8,22 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.Map;
 import java.util.Optional;
-import java.util.Properties;
 import javax.sql.DataSource;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.dao.annotation.PersistenceExceptionTranslationPostProcessor;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.orm.jpa.JpaTransactionManager;
-import org.springframework.orm.jpa.JpaVendorAdapter;
 import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
 import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
-import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 public class Application {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(Application.class);
-    // mvn compile exec:java -Dexec.mainClass=com.example.datastore.Application
     public static void main(String[] args) {
         try (AnnotationConfigApplicationContext context =
             new AnnotationConfigApplicationContext(PersistenceConfig.class)) {
@@ -39,18 +31,17 @@ public class Application {
             CustomerRepository repository = context.getBean(CustomerRepository.class);
 
             Customer saved = repository.save(new Customer("Ada", "Lovelace", "ada.lovelace@example.com"));
-            LOGGER.info("Stored customer: {}", saved);
+            System.out.println("Stored: " + saved);
 
             repository
                 .findByEmail("ada.lovelace@example.com")
-                .ifPresent(customer -> LOGGER.info("Lookup result: {}", customer));
+                .ifPresent(customer -> System.out.println("Lookup: " + customer));
         }
     }
 
     @Configuration
     @EnableTransactionManagement
     @EnableJpaRepositories(basePackageClasses = CustomerRepository.class, considerNestedRepositories = true)
-    @ComponentScan(basePackageClasses = Application.class)
     static class PersistenceConfig {
 
         @Bean
@@ -69,31 +60,22 @@ public class Application {
             emf.setDataSource(dataSource);
             emf.setPackagesToScan(Customer.class.getPackageName());
 
-            JpaVendorAdapter vendorAdapter = new HibernateJpaVendorAdapter();
-            emf.setJpaVendorAdapter(vendorAdapter);
-            emf.setJpaProperties(jpaProperties());
+            emf.setJpaVendorAdapter(new HibernateJpaVendorAdapter());
+            emf.setJpaPropertyMap(Map.of(
+                "hibernate.hbm2ddl.auto", "update",
+                "hibernate.dialect", "org.hibernate.dialect.PostgreSQLDialect",
+                "hibernate.show_sql", "true",
+                "hibernate.format_sql", "true"
+            ));
 
             return emf;
         }
 
         @Bean
-        PlatformTransactionManager transactionManager(EntityManagerFactory entityManagerFactory) {
+        JpaTransactionManager transactionManager(EntityManagerFactory entityManagerFactory) {
             return new JpaTransactionManager(entityManagerFactory);
         }
 
-        @Bean
-        PersistenceExceptionTranslationPostProcessor exceptionTranslation() {
-            return new PersistenceExceptionTranslationPostProcessor();
-        }
-
-        private Properties jpaProperties() {
-            Properties properties = new Properties();
-            properties.setProperty("hibernate.hbm2ddl.auto", "update");
-            properties.setProperty("hibernate.dialect", "org.hibernate.dialect.PostgreSQLDialect");
-            properties.setProperty("hibernate.show_sql", "true");
-            properties.setProperty("hibernate.format_sql", "true");
-            return properties;
-        }
     }
 
     @Entity
@@ -142,19 +124,9 @@ public class Application {
             return email;
         }
 
-        public Instant getCreatedAt() {
-            return createdAt;
-        }
-
         @Override
         public String toString() {
-            return "Customer{" +
-                "id=" + id +
-                ", firstName='" + firstName + '\'' +
-                ", lastName='" + lastName + '\'' +
-                ", email='" + email + '\'' +
-                ", createdAt=" + createdAt +
-                '}';
+            return "Customer{id=" + id + ", firstName='" + firstName + "', lastName='" + lastName + "', email='" + email + "'}";
         }
     }
 
