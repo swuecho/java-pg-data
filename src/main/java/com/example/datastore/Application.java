@@ -12,8 +12,8 @@ import java.util.Map;
 import java.util.Optional;
 import javax.sql.DataSource;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Bean;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.orm.jpa.JpaTransactionManager;
@@ -22,11 +22,14 @@ import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
+@Configuration
+@EnableTransactionManagement
+@EnableJpaRepositories(considerNestedRepositories = true)
 public class Application {
 
     public static void main(String[] args) {
         try (AnnotationConfigApplicationContext context =
-            new AnnotationConfigApplicationContext(PersistenceConfig.class)) {
+            new AnnotationConfigApplicationContext(Application.class)) {
 
             CustomerRepository repository = context.getBean(CustomerRepository.class);
 
@@ -39,43 +42,36 @@ public class Application {
         }
     }
 
-    @Configuration
-    @EnableTransactionManagement
-    @EnableJpaRepositories(basePackageClasses = CustomerRepository.class, considerNestedRepositories = true)
-    static class PersistenceConfig {
+    @Bean
+    DriverManagerDataSource dataSource() {
+        DriverManagerDataSource dataSource = new DriverManagerDataSource();
+        dataSource.setUrl("jdbc:postgresql://localhost:5453/jpa_example");
+        dataSource.setUsername("jpa_user");
+        dataSource.setPassword("jpa_pass");
+        dataSource.setDriverClassName("org.postgresql.Driver");
+        return dataSource;
+    }
 
-        @Bean
-        DriverManagerDataSource dataSource() {
-            DriverManagerDataSource dataSource = new DriverManagerDataSource();
-            dataSource.setUrl("jdbc:postgresql://localhost:5453/jpa_example");
-            dataSource.setUsername("jpa_user");
-            dataSource.setPassword("jpa_pass");
-            dataSource.setDriverClassName("org.postgresql.Driver");
-            return dataSource;
-        }
+    @Bean
+    LocalContainerEntityManagerFactoryBean entityManagerFactory(DataSource dataSource) {
+        LocalContainerEntityManagerFactoryBean emf = new LocalContainerEntityManagerFactoryBean();
+        emf.setDataSource(dataSource);
+        emf.setPackagesToScan(Customer.class.getPackageName());
 
-        @Bean
-        LocalContainerEntityManagerFactoryBean entityManagerFactory(DataSource dataSource) {
-            LocalContainerEntityManagerFactoryBean emf = new LocalContainerEntityManagerFactoryBean();
-            emf.setDataSource(dataSource);
-            emf.setPackagesToScan(Customer.class.getPackageName());
+        emf.setJpaVendorAdapter(new HibernateJpaVendorAdapter());
+        emf.setJpaPropertyMap(Map.of(
+            "hibernate.hbm2ddl.auto", "update",
+            "hibernate.dialect", "org.hibernate.dialect.PostgreSQLDialect",
+            "hibernate.show_sql", "true",
+            "hibernate.format_sql", "true"
+        ));
 
-            emf.setJpaVendorAdapter(new HibernateJpaVendorAdapter());
-            emf.setJpaPropertyMap(Map.of(
-                "hibernate.hbm2ddl.auto", "update",
-                "hibernate.dialect", "org.hibernate.dialect.PostgreSQLDialect",
-                "hibernate.show_sql", "true",
-                "hibernate.format_sql", "true"
-            ));
+        return emf;
+    }
 
-            return emf;
-        }
-
-        @Bean
-        JpaTransactionManager transactionManager(EntityManagerFactory entityManagerFactory) {
-            return new JpaTransactionManager(entityManagerFactory);
-        }
-
+    @Bean
+    JpaTransactionManager transactionManager(EntityManagerFactory entityManagerFactory) {
+        return new JpaTransactionManager(entityManagerFactory);
     }
 
     @Entity
@@ -106,22 +102,6 @@ public class Application {
             this.firstName = firstName;
             this.lastName = lastName;
             this.email = email;
-        }
-
-        public Long getId() {
-            return id;
-        }
-
-        public String getFirstName() {
-            return firstName;
-        }
-
-        public String getLastName() {
-            return lastName;
-        }
-
-        public String getEmail() {
-            return email;
         }
 
         @Override
