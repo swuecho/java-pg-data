@@ -31,7 +31,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 public class Application {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(Application.class);
-
+    // mvn compile exec:java -Dexec.mainClass=com.example.datastore.Application
     public static void main(String[] args) {
         try (AnnotationConfigApplicationContext context =
             new AnnotationConfigApplicationContext(PersistenceConfig.class)) {
