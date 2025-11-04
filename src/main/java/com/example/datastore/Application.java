@@ -1,7 +1,5 @@
 package com.example.datastore;
 
-import com.zaxxer.hikari.HikariConfig;
-import com.zaxxer.hikari.HikariDataSource;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityManagerFactory;
@@ -28,6 +26,7 @@ import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
 import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 public class Application {
 
@@ -55,15 +54,13 @@ public class Application {
     static class PersistenceConfig {
 
         @Bean
-        DataSource dataSource() {
-            HikariConfig config = new HikariConfig();
-            config.setJdbcUrl("jdbc:postgresql://localhost:5453/jpa_example");
-            config.setUsername("jpa_user");
-            config.setPassword("jpa_pass");
-            config.setDriverClassName("org.postgresql.Driver");
-            config.setMaximumPoolSize(10);
-            config.setMinimumIdle(2);
-            return new HikariDataSource(config);
+        DriverManagerDataSource dataSource() {
+            DriverManagerDataSource dataSource = new DriverManagerDataSource();
+            dataSource.setUrl("jdbc:postgresql://localhost:5453/jpa_example");
+            dataSource.setUsername("jpa_user");
+            dataSource.setPassword("jpa_pass");
+            dataSource.setDriverClassName("org.postgresql.Driver");
+            return dataSource;
         }
 
         @Bean
